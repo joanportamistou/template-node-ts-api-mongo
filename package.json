@@ -1,7 +1,7 @@
 {
-  "name": "template-node-ts-api-mongo",
+  "name": "daw2-api-incidencias-joan",
   "version": "1.0.0",
-  "description": "",
+  "description": "API REST de incidencias del aula (Express + TypeScript, arquitectura por capas)",
   "main": "index.js",
   "type": "module",
   "scripts": {

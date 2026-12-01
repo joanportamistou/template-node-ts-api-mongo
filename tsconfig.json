@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "target": "ESNext", // Set the JavaScript version to the latest features (e.g., async/await, optional chaining)
-    "module": "CommonJS", // Compile as CommonJS (Node's traditional module system)
-    "moduleResolution": "Node", // Resolve modules like Node.js (classic CommonJS resolution)
+    "module": "NodeNext", // Compile as ES modules compatible with "type": "module" in package.json
+    "moduleResolution": "NodeNext", // Resolve modules like modern Node.js (relative imports need the .js extension)
     "esModuleInterop": true, // Allow default imports from CommonJS modules (enables compatibility with require-style modules)
     "forceConsistentCasingInFileNames": true, // Ensure file imports match exact casing (helps on case-sensitive file systems)
     "noImplicitAny": true, // Prevent variables/functions from implicitly having the 'any' type
