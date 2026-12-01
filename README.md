@@ -1,149 +1,129 @@
-# Boilerplate NodeJS 🚀
+# daw2-api-incidencias
 
-Este repositorio es el punto de partida ideal para proyectos de Node.js que deseen seguir buenas prácticas de desarrollo. Incluye un ejemplo práctico de un CRUD implementado utilizando el patrón de repositorio y una arquitectura de controlador–servicio, lo que facilita la escalabilidad y el mantenimiento del código.
+API REST de incidencias del aula hecha con **Express 5 + TypeScript**, con arquitectura por capas
+(ruta → controlador → servicio → repositorio). Las incidencias se guardan en un array en memoria.
 
-## 🌟 Características
+- Template original: <https://github.com/oriolcortes/template-node-ts-api-mongo>
+- Rama de trabajo: `feat/incidents`
 
-- **Express ⚡:** Framework minimalista y flexible para construir APIs y aplicaciones web.
-- **Joi 📏:** Validador de datos robusto que asegura que las entradas cumplan con la estructura y tipos requeridos.
-- **TypeScript ⚛:** Tipado estático que mejora la calidad y escalabilidad del código.
-- **Mongoose 🗄️:** ODM para gestionar bases de datos MongoDB de forma sencilla y estructurada.
-- **Pino 🚀:** Logger de alto rendimiento que genera logs estructurados para facilitar la depuración y el monitoreo.
-- **JWT & Bcrypt 🔐:** Autenticación segura mediante JSON Web Tokens y hashing de contraseñas.
-- **CRUD de ejemplo:** Un ejemplo práctico de CRUD implementado usando el patrón de repositorio y una arquitectura de controlador–servicio, demostrando un código limpio y modular.
+## Instalación y ejecución
 
-## 🔧 Tecnologías utilizadas
-
-- **Node.js:** Plataforma para ejecutar JavaScript en el servidor.
-- **Express:** Framework para construir APIs REST.
-- **TypeScript:** Superconjunto de JavaScript que añade tipado estático.
-- **Prisma & Mongoose:** Herramientas para el manejo de la base de datos.
-- **Pino:** Logger estructurado de alto rendimiento.
-- **Joi:** Validación de datos.
-- **JSON Web Tokens (JWT):** Autenticación basada en tokens.
-- **Bcrypt:** Hashing de contraseñas.
-
-## 🚀 Configuración inicial
-
-### 1. Clonar o usar la plantilla
-
-En vez de clonar este repositorio directamente, haz clic en el botón **"Use this template"** en GitHub para crear un nuevo repositorio basado en esta plantilla.
-
-### 2. Configurar las variables de entorno
-
-Copia el archivo `.env.example` a `.env` y actualiza los valores según tu entorno:
-
-```bash
-cp .env.example .env
-```
-
-Ejemplo parcial de archivo `.env`:
-
-```dotenv
-# Port on which the server will run.
-PORT=3000  # Change if needed.
-
-# Logging level for the application.
-# Options: debug, info, warn, error. For production, consider setting this to "info" or "warn".
-LOG_LEVEL=debug
-
-# Secret key used for signing tokens and other cryptographic operations.
-SECRET_KEY=<your-secret-key>
-
-# Database connection URL.
-# For MongoDB Atlas:
-DATABASE_URL=mongodb+srv://<username>:<password>@<cluster-url>/<dbname>?retryWrites=true&w=majority&appName=<cluster-name>
-# For local MongoDB instance, uncomment the following:
-# DATABASE_URL=mongodb://127.0.0.1:27017/<dbname>
-# For PostgreSQL, uncomment the following:
-# DATABASE_URL=postgresql://<username>:<password>@<host>:5432/<dbname>?sslmode=require
-```
-
-Para ver la configuración completa, revisa el archivo `.env.sample` en la raíz del proyecto.
-
-### 3. Instalar dependencias
-
-Instala las dependencias del proyecto con **pnpm**:
+Requisitos: Node.js 22 o superior y pnpm.
 
 ```bash
 pnpm install
+cp .env.example .env   # solo se usa PORT (por defecto 3000)
 ```
 
-## 📜 Comandos npm
+| Comando            | Qué hace                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| `pnpm dev`         | `tsx watch --env-file=.env ./src/server.ts`: ejecuta el TypeScript directamente y reinicia al guardar |
+| `pnpm build`       | `tsc`: comprueba los tipos y compila `src/` a JavaScript en `dist/`                        |
+| `pnpm start:local` | `node --env-file=.env ./dist/server.js`: ejecuta la versión compilada                      |
+| `pnpm lint`        | ESLint sobre `src`                                                                         |
 
-- **pnpm dev :** Inicia el servidor en modo desarrollo utilizando _tsx_ para ejecutar TypeScript sin necesidad de compilación previa.
+> Los datos se reinician cada vez que arranca el proceso, y también en `pnpm dev` cada vez que se guarda un archivo.
 
-```bash
-tsx watch --env-file=.env ./src/server.ts
+## Lo que aprendí revisando el template
+
+- **`pnpm dev`** usa `tsx` en modo watch, así que no hace falta compilar para desarrollar.
+- **`pnpm build`** ejecuta `tsc`. Con `noEmitOnError`, si hay errores de tipos no se genera nada.
+- **`noImplicitAny`** no deja que una variable o parámetro sin tipo pase a ser `any` sin avisar.
+  Por ejemplo, `function f(x) {}` da error: hay que escribir el tipo o que se pueda deducir.
+- **`outDir: "dist"`** es la carpeta donde se escribe el JavaScript compilado (`rootDir: "src"`).
+- Como `package.json` tiene `"type": "module"`, cambié `module` y `moduleResolution` a `NodeNext`.
+  Por eso los imports relativos terminan en `.js` (`import app from './app.js'`) aunque el archivo sea `.ts`.
+
+## Para qué sirve cada carpeta
+
+- **`routes/`**: dice qué función del controlador atiende cada método + URL (`GET /`, `POST /`, `GET /:id`).
+  Aquí no hay lógica.
+- **`controllers/`**: es la frontera HTTP. Lee `req.params` y `req.body`, valida y convierte la entrada,
+  llama al servicio y responde con el código y el JSON correctos. Si algo falla, lo pasa a `next(error)`.
+  Es la única capa que conoce `Request` y `Response`.
+- **`services/`**: contiene las reglas de negocio. Decide qué significa un resultado, por ejemplo que un
+  `null` del repositorio sea un 404 o que un título repetido sea un 409. No sabe nada de HTTP ni de cómo
+  se guardan los datos.
+- **`repositories/`**: es el único sitio que lee y modifica los datos (aquí, el array en memoria).
+  Ofrece operaciones simples: `findAll`, `findById`, `findByTitle` y `create`.
+- **`interfaces/`**: tipos del dominio que comparten todas las capas: `IIncident`, `Priority` y
+  `CreateIncidentInput`.
+
+Además he usado `utils/http-error.ts` (clase `HttpError` con mensaje y estado) y
+`middlewares/error.middleware.ts` (convierte cualquier error en `{ "error": "..." }`).
+
+## Modelo
+
+```ts
+type Priority = 'low' | 'high';
+
+interface IIncident {
+  id: number; // lo genera el servidor
+  title: string; // no vacío tras trim()
+  priority: Priority;
+  resolved: boolean; // false en cada alta
+}
+
+type CreateIncidentInput = Pick<IIncident, 'title' | 'priority'>;
 ```
 
-- **pnpm lint :** Ejecuta ESLint en el directorio `src` para detectar problemas de estilo y errores de código.
+## Endpoints
 
-```bash
-eslint src
-```
+| Método | URL                      | Éxito              | Errores       |
+| ------ | ------------------------ | ------------------ | ------------- |
+| GET    | `/health`                | 200 `{"status":"ok"}` | –          |
+| GET    | `/api/v1/incidents`      | 200 `{"data":[...]}`  | –          |
+| GET    | `/api/v1/incidents/:id`  | 200 `{"data":{...}}`  | 400, 404   |
+| POST   | `/api/v1/incidents`      | 201 `{"data":{...}}`  | 400, 409   |
 
-- **pnpm lint:fix :** Ejecuta ESLint y corrige automáticamente los problemas que se puedan solucionar.
+## Resultados de las pruebas
 
-```bash
-eslint src --fix
-```
+Hechas sobre la versión compilada (`pnpm build` + `pnpm start:local`), sin reiniciar entre peticiones.
+Están en [`comprobar-api.http`](./comprobar-api.http).
 
-- **pnpm format :** Formatea el código en el directorio `src` usando Prettier para mantener un estilo consistente.
+| # | Petición | HTTP | Respuesta |
+| - | -------- | ---- | --------- |
+| 1 | `GET /health` | 200 | `{"status":"ok"}` |
+| 2 | `GET /api/v1/incidents` | 200 | `{"data":[{"id":1,"title":"Proyector sin señal","priority":"high","resolved":false},{"id":2,"title":"Ratón sustituido","priority":"low","resolved":true}]}` |
+| 2 | `GET /api/v1/incidents/1` | 200 | `{"data":{"id":1,"title":"Proyector sin señal","priority":"high","resolved":false}}` |
+| 3 | `GET /api/v1/incidents/9999` | 404 | `{"error":"No existe ninguna incidencia con id 9999"}` |
+| 4 | `GET /api/v1/incidents/abc` | 400 | `{"error":"El id debe ser un entero positivo"}` |
+| 5 | `POST` `{"title":"Teclado del puesto 7","priority":"high"}` | 201 | `{"data":{"id":3,"title":"Teclado del puesto 7","priority":"high","resolved":false}}` |
+| 6 | `POST` `{"title":"  TECLADO DEL PUESTO 7  ","priority":"high"}` | 409 | `{"error":"Ya existe una incidencia con el título \"Teclado del puesto 7\""}` |
+| 7 | `POST` `{"title":"   ","priority":"low"}` | 400 | `{"error":"El campo title no puede estar vacío"}` |
+| 8 | `POST` `{"title":"Monitor roto","priority":"urgent"}` | 400 | `{"error":"El campo priority debe ser 'low' o 'high'"}` |
 
-```bash
-prettier --write src
-```
+Comprobaciones adicionales:
 
-## 🔧 Herramientas adicionales
+- El `id` nuevo es numérico y no se repite (3, luego 4...).
+- El título se guarda sin los espacios de los extremos: `"  Teclado del puesto 7 "` se guarda como `"Teclado del puesto 7"`.
+- `resolved` empieza en `false` aunque el cliente envíe `"resolved": true`. Si el cliente envía un `id`,
+  también se ignora.
+- Después de las altas rechazadas (6, 7 y 8), el listado sigue teniendo 3 incidencias.
+- Otros casos que dan 400: falta `title`, el body es un array y el JSON está mal formado.
 
-### EditorConfig
+## Recorrido de una petición POST
 
-El proyecto incluye un archivo `.editorconfig` para asegurar un estilo de codificación consistente.
+1. `express.json()` convierte el body en `req.body`. Si el JSON está mal formado, el middleware de errores
+   responde con 400.
+2. **Ruta** (`incident.routes.ts`): `POST /api/v1/incidents` llama a `createIncident` del controlador.
+3. **Controlador**: trata `req.body` como `unknown` y comprueba que sea un objeto, que `title` sea un
+   string que no quede vacío tras `trim()` y que `priority` sea `low` o `high`. Si algo no cumple, hace
+   `next(new HttpError(400, ...))`. Después construye un `CreateIncidentInput` solo con `title` y
+   `priority`, así que los campos extra se descartan.
+4. **Servicio**: llama a `repository.findByTitle(title)`, que compara con `trim()` y sin distinguir
+   mayúsculas y minúsculas. Si encuentra una incidencia, lanza `HttpError(409)` y el array no se modifica.
+   Si no, llama a `repository.create(input)`.
+5. **Repositorio**: asigna `id = nextId++`, pone `resolved: false`, guarda la incidencia en el array y
+   devuelve una copia.
+6. El controlador responde `201 { "data": incidencia }`. Si hubo un error, `next(error)` lo lleva al
+   middleware de errores, que responde `{ "error": mensaje }` con el estado de `HttpError`.
 
-Instala la extensión EditorConfig en VS Code para que se apliquen automáticamente las reglas definidas en el archivo.
+## ¿Qué cambiaría para usar MongoDB?
 
-### Prettier
-
-Configura Prettier como formateador por defecto en VS Code y habilita el formateo al guardar.
-
-### ESLint
-
-Detecta problemas de estilo y errores de código.
-
-### Conventional Commits
-
-Instala la extensión Conventional Commits para ayudar a escribir mensajes de commit siguiendo las convenciones establecidas.
-
-## 📢 Extensiones recomendadas para VS Code
-
-Este proyecto incluye un archivo de configuración en la ubicación `.vscode/extensions.json` que define extensiones recomendadas para mantener un entorno de desarrollo consistente.
-
-## ⚙️ Configuraciones del Editor (VS Code)
-
-Este proyecto incluye un archivo de configuración en la ubicación `.vscode/settings.json` que define ajustes recomendados para mejorar la experiencia de desarrollo.
-
-## 🚀 Arquitectura del Proyecto
-
-El código de ejemplo implementa un CRUD utilizando una arquitectura en tres capas:
-
-- **Controlador:**
-  Maneja las solicitudes HTTP y delega la lógica de negocio a los servicios.
-
-- **Servicio:**
-  Contiene la lógica de negocio, validaciones y transformaciones. Utiliza el patrón de repositorio para interactuar con la base de datos.
-
-- **Repositorio:**
-  Implementa el acceso directo a la base de datos utilizando patrones genéricos y específicos (por ejemplo, Mongoose o Prisma).
-
-Esta estructura permite un código modular, escalable y de fácil mantenimiento.
-
-## 🔄 Flujo de Git
-
-Para mantener un flujo de trabajo limpio:
-
-1. No hagas push directamente a la rama main.
-2. La rama main debe estar protegida para evitar cambios directos.
-3. Crea una rama para cada nueva funcionalidad o corrección.
-4. Asegúrate de que el nombre de la rama sea descriptivo y siga las convenciones establecidas.
-5. Realiza Pull Requests (PRs) para integrar tus cambios después de que hayan sido revisados.
+Solo cambiaría el **repositorio**, y además añadiría un modelo de Mongoose en `models/` y la conexión
+en `config/`. Las funciones del repositorio mantendrían sus firmas (`findAll`, `findById`,
+`findByTitle`, `create`), aunque pasarían a ser `async` y a devolver `Promise<...>`. El servicio y el
+controlador solo tendrían que añadir `await`. Las reglas de negocio, la validación HTTP y las rutas
+se quedarían igual. En el controlador habría que adaptar la validación del `id` si se usara el
+`ObjectId` de Mongo en vez de un número.

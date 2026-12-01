@@ -1,0 +1,56 @@
+### Ejecutar en orden, sin reiniciar el servidor entre peticiones (extensión REST Client)
+@base = http://localhost:3000
+
+### 1. Arranque -> 200
+GET {{base}}/health
+
+### 2a. Listado -> 200
+GET {{base}}/api/v1/incidents
+
+### 2b. Consulta por id 1 -> 200
+GET {{base}}/api/v1/incidents/1
+
+### 3. Id inexistente -> 404
+GET {{base}}/api/v1/incidents/9999
+
+### 4. Id incorrecto -> 400
+GET {{base}}/api/v1/incidents/abc
+
+### 5. Alta -> 201
+POST {{base}}/api/v1/incidents
+Content-Type: application/json
+
+{
+  "title": "Teclado del puesto 7",
+  "priority": "high"
+}
+
+### 6. Duplicado (espacios + mayúsculas) -> 409
+POST {{base}}/api/v1/incidents
+Content-Type: application/json
+
+{
+  "title": "  TECLADO DEL PUESTO 7  ",
+  "priority": "high"
+}
+
+### 7. Título vacío -> 400
+POST {{base}}/api/v1/incidents
+Content-Type: application/json
+
+{
+  "title": "   ",
+  "priority": "low"
+}
+
+### 8. Prioridad inválida -> 400
+POST {{base}}/api/v1/incidents
+Content-Type: application/json
+
+{
+  "title": "Monitor roto",
+  "priority": "urgent"
+}
+
+### Comprobación final: las altas rechazadas no añaden nada (3 incidencias)
+GET {{base}}/api/v1/incidents
